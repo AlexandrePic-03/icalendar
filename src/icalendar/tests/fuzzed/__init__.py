@@ -7,8 +7,11 @@ Some more tests can be added to make sure that the behavior works properly.
 
 from __future__ import annotations
 
+import contextlib
 import inspect
 from typing import TYPE_CHECKING
+
+from icalendar.error import IncompleteComponent
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -147,13 +150,23 @@ def fuzz_v1_calendar(
 
         if not multiple:
             cal = [cal]
+
         for c in cal:
             if should_walk:
-                for event in c.walk("VEVENT"):
-                    event.to_ical()
+                for component in c.walk():
+                    component.to_ical()
+                    fuzz_component_propertie(component)
             else:
                 c.to_ical()
+
     except Exception as e:
         if is_expected_exception(e):
             return -1
         raise
+
+
+def fuzz_component_propertie(component):
+    for name in dir(type(component)):
+        if isinstance(inspect.getattr_static(type(component), name), property):
+            with contextlib.suppress(IncompleteComponent):
+                getattr(component, name)

@@ -4,7 +4,9 @@ import unittest
 import hypothesis.strategies as st
 from hypothesis import given, settings
 
+from icalendar import Component
 from icalendar.parser import Contentline, Contentlines, Parameters
+from icalendar.tests.fuzzed import fuzz_component_propertie
 
 
 def printable_characters(**kw):
@@ -32,3 +34,14 @@ class TestFuzzing(unittest.TestCase):
         cl.append("")
 
         assert Contentlines.from_ical(cl.to_ical()) == cl
+
+    def test_all_component_propertie_are_inspected(self):
+        factory = Component._get_component_factory()
+        for component_class in factory.values():
+            component = component_class()
+
+            if component.name == "VTIMEZONE":
+                # VTIMEZONE is a special case, it requires a TZID to be set
+                component.add("TZID", "Europe/Paris")
+
+            fuzz_component_propertie(component)
