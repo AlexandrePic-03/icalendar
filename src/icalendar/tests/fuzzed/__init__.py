@@ -166,7 +166,11 @@ def fuzz_v1_calendar(
 
 
 def fuzz_component_propertie(component):
+    inspected_properties = set()
+
     for name in dir(type(component)):
         if isinstance(inspect.getattr_static(type(component), name), property):
+            inspected_properties.add(name)
             with contextlib.suppress(IncompleteComponent):
                 getattr(component, name)
+    return inspected_properties

@@ -1,3 +1,4 @@
+import inspect
 import string
 import unittest
 
@@ -37,6 +38,7 @@ class TestFuzzing(unittest.TestCase):
 
     def test_all_component_propertie_are_inspected(self):
         factory = Component._get_component_factory()
+
         for component_class in factory.values():
             component = component_class()
 
@@ -44,4 +46,12 @@ class TestFuzzing(unittest.TestCase):
                 # VTIMEZONE is a special case, it requires a TZID to be set
                 component.add("TZID", "Europe/Paris")
 
-            fuzz_component_propertie(component)
+            inspected = fuzz_component_propertie(component)
+
+            expected = {
+                name
+                for name in dir(type(component))
+                if isinstance(inspect.getattr_static(type(component), name), property)
+            }
+
+            assert inspected == expected
